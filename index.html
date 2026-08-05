@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>地球自转、公转与四季变化 - 教学演示</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    background: linear-gradient(135deg, #0a0e27 0%, #1a1f3a 100%);
+    color: #e8e8e8;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  header {
+    text-align: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.3);
+    border-bottom: 1px solid rgba(100, 149, 237, 0.3);
+  }
+  header h1 {
+    font-size: 28px;
+    color: #87ceeb;
+    text-shadow: 0 0 10px rgba(135, 206, 235, 0.5);
+    margin-bottom: 6px;
+  }
+  header p { color: #aaa; font-size: 14px; }
+
+  .container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    padding: 20px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  .scene-panel {
+    flex: 2;
+    min-width: 320px;
+    background: rgba(0, 0, 0, 0.4);
+    border-radius: 12px;
+    border: 1px solid rgba(100, 149, 237, 0.2);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  #canvas-container {
+    width: 100%;
+    height: 560px;
+    position: relative;
+  }
+  #canvas-container canvas { display: block; }
+
+  .controls {
+    padding: 14px 18px;
+    background: rgba(0, 0, 0, 0.5);
+    border-top: 1px solid rgba(100, 149, 237, 0.2);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+  }
+  .controls button {
+    background: linear-gradient(135deg, #4a90e2, #357abd);
+    color: white;
+    border: none;
+    padding: 8px 18px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.2s;
+  }
+  .controls button:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(74, 144, 226, 0.4); }
+  .controls button.active { background: linear-gradient(135deg, #e24a4a, #bd3535); }
+  .controls label { font-size: 13px; color: #ccc; display: flex; align-items: center; gap: 8px; }
+  .controls input[type="range"] { width: 120px; vertical-align: middle; }
+  .controls select {
+    background: #2a2f4a;
+    color: #e8e8e8;
+    border: 1px solid rgba(100, 149, 237, 0.4);
+    padding: 6px 10px;
+    border-radius: 4px;
+    font-size: 13px;
+  }
+
+  .info-panel {
+    flex: 1;
+    min-width: 280px;
+    max-height: 700px;
+    overflow-y: auto;
+    background: rgba(0, 0, 0, 0.4);
+    border-radius: 12px;
+    border: 1px solid rgba(100, 149, 237, 0.2);
+    padding: 20px;
+  }
+  .info-panel h2 {
+    color: #ffd700;
+    font-size: 18px;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(255, 215, 0, 0.3);
+  }
+  .info-panel h3 {
+    color: #87ceeb;
+    font-size: 15px;
+    margin: 14px 0 8px;
+  }
+  .info-panel p, .info-panel li {
+    font-size: 13.5px;
+    line-height: 1.7;
+    color: #d0d0d0;
+    margin-bottom: 6px;
+  }
+  .info-panel ul { padding-left: 20px; margin-bottom: 10px; }
+  .info-panel .highlight { color: #ff9966; font-weight: bold; }
+  .info-panel .key { color: #66ff99; font-weight: bold; }
+
+  .season-card {
+    background: rgba(255, 255, 255, 0.05);
+    border-left: 3px solid #87ceeb;
+    padding: 10px 12px;
+    margin: 8px 0;
+    border-radius: 4px;
+  }
+  .season-card.spring { border-left-color: #90ee90; }
+  .season-card.summer { border-left-color: #ff6347; }
+  .season-card.autumn { border-left-color: #ffa500; }
+  .season-card.winter { border-left-color: #b0c4de; }
+
+  .status-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: bold;
+    margin-left: 8px;
+  }
+  #season-indicator {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    background: rgba(0, 0, 0, 0.7);
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    border: 1px solid rgba(100, 149, 237, 0.4);
+  }
+  #season-indicator .label { color: #aaa; }
+  #season-indicator .value { color: #ffd700; font-weight: bold; }
+
+  #hint {
+    position: absolute;
+    bottom: 14px;
+    right: 14px;
+    background: rgba(0, 0, 0, 0.6);
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    color: #888;
+  }
+
+  footer {
+    text-align: center;
+    padding: 16px;
+    color: #666;
+    font-size: 12px;
+    border-top: 1px solid rgba(100, 149, 237, 0.15);
+  }
+
+  ::-webkit-scrollbar { width: 8px; }
+  ::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); }
+  ::-webkit-scrollbar-thumb { background: rgba(100, 149, 237, 0.4); border-radius: 4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🌍 地球自转、公转与四季变化</h1>
+  <p>交互式 3D 教学演示 · 拖拽旋转视角 · 滚轮缩放</p>
+</header>
+
+<div class="container">
+  <div class="scene-panel">
+    <div id="canvas-container">
+      <div id="season-indicator">
+        <div><span class="label">当前节气：</span><span class="value" id="season-name">春分</span></div>
+        <div style="margin-top:4px;"><span class="label">公转角度：</span><span class="value" id="orbit-angle">0°</span></div>
+        <div style="margin-top:4px;"><span class="label">自转圈数：</span><span class="value" id="rotation-count">0</span></div>
+      </div>
+      <div id="hint">鼠标拖拽旋转 · 滚轮缩放</div>
+    </div>
+    <div class="controls">
+      <button id="play-pause">⏸ 暂停</button>
+      <label>公转速度
+        <input type="range" id="orbit-speed" min="0" max="3" step="0.1" value="1">
+        <span id="orbit-speed-val">1.0×</span>
+      </label>
+      <label>自转速度
+        <input type="range" id="rotate-speed" min="0" max="5" step="0.1" value="1">
+        <span id="rotate-speed-val">1.0×</span>
+      </label>
+      <label>视角
+        <select id="view-mode">
+          <option value="free">自由视角</option>
+          <option value="top">俯视（黄道面）</option>
+          <option value="side">侧视（看地轴倾斜）</option>
+          <option value="earth">跟随地球</option>
+        </select>
+      </label>
+      <label>
+        <input type="checkbox" id="show-orbit" checked> 显示轨道
+      </label>
+      <label>
+        <input type="checkbox" id="show-axis" checked> 显示地轴
+      </label>
+      <label>
+        <input type="checkbox" id="show-rays" checked> 阳光射线
+      </label>
+    </div>
+  </div>
+
+  <div class="info-panel">
+    <h2>📚 教学要点</h2>
+
+    <h3>🔄 地球自转</h3>
+    <p>地球绕<span class="key">自转轴</span>自西向东旋转，一周约 <span class="highlight">24 小时</span>（一天）。</p>
+    <ul>
+      <li>产生<span class="key">昼夜交替</span>现象</li>
+      <li>面对太阳的一面为白天，背对的一面为黑夜</li>
+      <li>自转方向：自西向东（从北极上空看为逆时针）</li>
+    </ul>
+
+    <h3>🛐 地轴倾斜（关键！）</h3>
+    <p>地球的自转轴并非垂直于公转轨道面，而是有 <span class="highlight">约 23.5°</span> 的倾斜。</p>
+    <p>这个倾斜在公转过程中<span class="key">方向保持不变</span>（始终指向北极星附近），这是产生四季的根本原因。</p>
+
+    <h3>🌕 地球公转</h3>
+    <p>地球绕太阳自西向东公转，一周约 <span class="highlight">365.25 天</span>（一年）。</p>
+    <ul>
+      <li>公转轨道呈椭圆形，近似为圆</li>
+      <li>轨道面称为<span class="key">黄道面</span></li>
+      <li>公转速度约 30 km/s</li>
+    </ul>
+
+    <h3>🍂 四季变化</h3>
+    <p>由于地轴倾斜且方向不变，地球在公转轨道不同位置时，太阳直射点在南北回归线之间移动，形成四季。</p>
+
+    <div class="season-card spring">
+      <strong>🌱 春分（约 3 月 21 日）</strong><br>
+      太阳直射赤道，全球昼夜平分。北半球进入春季，南半球进入秋季。
+    </div>
+    <div class="season-card summer">
+      <strong>☀️ 夏至（约 6 月 22 日）</strong><br>
+      太阳直射北回归线（23.5°N），北半球白昼最长，进入夏季；南半球为冬季。
+    </div>
+    <div class="season-card autumn">
+      <strong>🍁 秋分（约 9 月 23 日）</strong><br>
+      太阳直射赤道，全球昼夜平分。北半球进入秋季，南半球进入春季。
+    </div>
+    <div class="season-card winter">
+      <strong>❄️ 冬至（约 12 月 22 日）</strong><br>
+      太阳直射南回归线（23.5°S），北半球白昼最短，进入冬季；南半球为夏季。
+    </div>
+
+    <h3>💡 重要结论</h3>
+    <ul>
+      <li>四季变化与<span class="highlight">日地距离无关</span>（实际上北半球冬季时地球离太阳最近）</li>
+      <li>南北半球季节<span class="key">相反</span></li>
+      <li>赤道附近全年昼夜平分，无明显的四季变化</li>
+      <li>极地地区会出现极昼和极夜现象</li>
+    </ul>
+
+    <h3>🎮 操作提示</h3>
+    <ul>
+      <li>切换"侧视"可清楚看到地轴 23.5° 倾斜</li>
+      <li>切换"俯视"可看到地球沿轨道公转</li>
+      <li>"跟随地球"视角可观察自转产生的昼夜变化</li>
+      <li>调慢公转速度，观察阳光直射点的变化</li>
+    </ul>
+  </div>
+</div>
+
+<footer>
+  教学演示网页 · 基于 Three.js · 地轴倾角 23.5° · 仅供教学使用
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function () {
+  const container = document.getElementById('canvas-container');
+  const W = () => container.clientWidth;
+  const H = () => container.clientHeight;
+
+  // ===== 场景初始化 =====
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x000008);
+
+  const camera = new THREE.PerspectiveCamera(50, W() / H(), 0.1, 2000);
+  camera.position.set(0, 35, 60);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(W(), H());
+  renderer.setPixelRatio(window.devicePixelRatio);
+  container.appendChild(renderer.domElement);
+
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  controls.minDistance = 8;
+  controls.maxDistance = 200;
+
+  // ===== 星空背景 =====
+  function createStars() {
+    const starGeo = new THREE.BufferGeometry();
+    const starCount = 3000;
+    const positions = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      const r = 400 + Math.random() * 400;
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+      positions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+      positions[i * 3 + 2] = r * Math.cos(phi);
+    }
+    starGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const starMat = new THREE.PointsMaterial({ color: 0xffffff, size: 1.2, sizeAttenuation: false });
+    scene.add(new THREE.Points(starGeo, starMat));
+  }
+  createStars();
+
+  // ===== 程序化生成地球纹理 =====
+  function createEarthTexture() {
+    const c = document.createElement('canvas');
+    c.width = 1024; c.height = 512;
+    const ctx = c.getContext('2d');
+    // 海洋
+    const grad = ctx.createLinearGradient(0, 0, 0, 512);
+    grad.addColorStop(0, '#0a3d6b');
+    grad.addColorStop(0.5, '#1565a8');
+    grad.addColorStop(1, '#0a3d6b');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 1024, 512);
+
+    // 大陆（粗略形状）
+    ctx.fillStyle = '#2d7a2d';
+    const continents = [
+      // [中心x, 中心y, 宽, 高]
+      [180, 180, 120, 90],   // 北美
+      [220, 320, 80, 110],   // 南美
+      [480, 180, 130, 80],   // 欧洲
+      [520, 280, 110, 130],  // 非洲
+      [680, 200, 180, 120],  // 亚洲
+      [820, 360, 90, 60],    // 澳洲
+      [512, 500, 1024, 24],  // 南极
+    ];
+    continents.forEach(([cx, cy, w, h]) => {
+      ctx.beginPath();
+      for (let a = 0; a < Math.PI * 2; a += 0.3) {
+        const rr = 0.7 + Math.random() * 0.5;
+        const x = cx + Math.cos(a) * w / 2 * rr;
+        const y = cy + Math.sin(a) * h / 2 * rr;
+        if (a === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.fill();
+    });
+    // 沙漠
+    ctx.fillStyle = '#c2a36b';
+    ctx.beginPath(); ctx.ellipse(540, 260, 50, 25, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(720, 240, 40, 20, 0, 0, Math.PI * 2); ctx.fill();
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    return tex;
+  }
+
+  // ===== 地球（含昼夜光照纹理叠加）=====
+  const earthRadius = 3;
+  const earthGeo = new THREE.SphereGeometry(earthRadius, 64, 64);
+  const earthMat = new THREE.MeshPhongMaterial({
+    map: createEarthTexture(),
+    shininess: 15,
+    specular: 0x222222
+  });
+  const earth = new THREE.Mesh(earthGeo, earthMat);
+  // 地球大气层光晕
+  const atmosphereGeo = new THREE.SphereGeometry(earthRadius * 1.08, 64, 64);
+  const atmosphereMat = new THREE.MeshBasicMaterial({
+    color: 0x4da6ff, transparent: true, opacity: 0.15, side: THREE.BackSide
+  });
+  const atmosphere = new THREE.Mesh(atmosphereGeo, atmosphereMat);
+  earth.add(atmosphere);
+
+  // 地轴组：让地球倾斜 23.5°
+  const earthAxisGroup = new THREE.Group();
+  earthAxisGroup.add(earth);
+  earthAxisGroup.rotation.z = THREE.MathUtils.degToRad(23.5);
+
+  // 公转组：地球绕太阳
+  const orbitGroup = new THREE.Group();
+  orbitGroup.add(earthAxisGroup);
+  scene.add(orbitGroup);
+
+  // ===== 地轴线可视化 =====
+  const axisLineGeo = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(0, -earthRadius * 1.5, 0),
+    new THREE.Vector3(0, earthRadius * 1.5, 0)
+  ]);
+  const axisLineMat = new THREE.LineBasicMaterial({ color: 0xff6666, transparent: true, opacity: 0.8 });
+  const axisLine = new THREE.Line(axisLineGeo, axisLineMat);
+  earthAxisGroup.add(axisLine);
+  // 地轴箭头（北极方向）
+  const arrowHelper = new THREE.ArrowHelper(
+    new THREE.Vector3(0, 1, 0),
+    new THREE.Vector3(0, earthRadius * 1.5, 0),
+    1.5, 0xff6666, 0.8, 0.5
+  );
+  earthAxisGroup.add(arrowHelper);
+
+  // ===== 太阳 =====
+  const sunRadius = 5;
+  const sunGeo = new THREE.SphereGeometry(sunRadius, 64, 64);
+  // 太阳表面纹理
+  function createSunTexture() {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 256;
+    const ctx = c.getContext('2d');
+    const grad = ctx.createRadialGradient(256, 128, 0, 256, 128, 300);
+    grad.addColorStop(0, '#fff8dc');
+    grad.addColorStop(0.4, '#ffd700');
+    grad.addColorStop(1, '#ff8c00');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 512, 256);
+    for (let i = 0; i < 80; i++) {
+      ctx.fillStyle = `rgba(255,140,0,${Math.random() * 0.3})`;
+      ctx.beginPath();
+      ctx.arc(Math.random() * 512, Math.random() * 256, Math.random() * 30 + 10, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    return new THREE.CanvasTexture(c);
+  }
+  const sunMat = new THREE.MeshBasicMaterial({ map: createSunTexture() });
+  const sun = new THREE.Mesh(sunGeo, sunMat);
+  scene.add(sun);
+
+  // 太阳光晕（精灵）
+  function createGlowSprite(color, size) {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
+    g.addColorStop(0, color);
+    g.addColorStop(0.4, color.replace('1)', '0.4)'));
+    g.addColorStop(1, color.replace('1)', '0)'));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 256, 256);
+    const tex = new THREE.CanvasTexture(c);
+    const mat = new THREE.SpriteMaterial({ map: tex, blending: THREE.AdditiveBlending, transparent: true });
+    const sprite = new THREE.Sprite(mat);
+    sprite.scale.set(size, size, 1);
+    return sprite;
+  }
+  const sunGlow = createGlowSprite('rgba(255,200,80,1)', sunRadius * 5);
+  sun.add(sunGlow);
+
+  // 太阳光源
+  const sunLight = new THREE.PointLight(0xffffff, 1.5, 0, 0);
+  sun.add(sunLight);
+  // 环境光（微弱，保证暗面也能看见）
+  scene.add(new THREE.AmbientLight(0x333344));
+
+  // ===== 公转轨道线 =====
+  const orbitRadius = 28;
+  function createOrbitLine() {
+    const points = [];
+    for (let i = 0; i <= 128; i++) {
+      const a = (i / 128) * Math.PI * 2;
+      points.push(new THREE.Vector3(Math.cos(a) * orbitRadius, 0, Math.sin(a) * orbitRadius));
+    }
+    const geo = new THREE.BufferGeometry().setFromPoints(points);
+    const mat = new THREE.LineBasicMaterial({ color: 0x4a6fa5, transparent: true, opacity: 0.5 });
+    return new THREE.Line(geo, mat);
+  }
+  const orbitLine = createOrbitLine();
+  scene.add(orbitLine);
+
+  // ===== 黄道面参考（半透明圆盘）=====
+  const eclipticGeo = new THREE.RingGeometry(orbitRadius * 0.95, orbitRadius * 1.05, 128);
+  const eclipticMat = new THREE.MeshBasicMaterial({ color: 0x2a3a5a, transparent: true, opacity: 0.2, side: THREE.DoubleSide });
+  const ecliptic = new THREE.Mesh(eclipticGeo, eclipticMat);
+  ecliptic.rotation.x = Math.PI / 2;
+  scene.add(ecliptic);
+
+  // ===== 阳光直射点标记 =====
+  const directPointGeo = new THREE.SphereGeometry(0.25, 16, 16);
+  const directPointMat = new THREE.MeshBasicMaterial({ color: 0xffff00 });
+  const directPoint = new THREE.Mesh(directPointGeo, directPointMat);
+  earthAxisGroup.add(directPoint);
+
+  // ===== 阳光射线 =====
+  const rayGroup = new THREE.Group();
+  scene.add(rayGroup);
+  function updateRays() {
+    rayGroup.clear();
+    const earthWorldPos = new THREE.Vector3();
+    earthAxisGroup.getWorldPosition(earthWorldPos);
+    const dir = earthWorldPos.clone().sub(sun.position).normalize();
+    const rayCount = 9;
+    for (let i = 0; i < rayCount; i++) {
+      const offset = (i - (rayCount - 1) / 2) * 1.5;
+      const start = sun.position.clone().add(new THREE.Vector3(
+        -dir.z * offset, 0, dir.x * offset
+      ));
+      const end = earthWorldPos.clone().add(new THREE.Vector3(
+        -dir.z * offset, 0, dir.x * offset
+      ));
+      // 缩短到地球边缘
+      const toEarth = end.clone().sub(start);
+      const len = toEarth.length();
+      toEarth.normalize().multiplyScalar(len - earthRadius * 0.9);
+      const finalEnd = start.clone().add(toEarth);
+      const geo = new THREE.BufferGeometry().setFromPoints([start, finalEnd]);
+      const mat = new THREE.LineBasicMaterial({
+        color: 0xffdd44, transparent: true, opacity: 0.35
+      });
+      rayGroup.add(new THREE.Line(geo, mat));
+    }
+  }
+
+  // ===== 北半球光照指示（亮/暗面颜色带）=====
+  // 通过更新地球材质的 emissive 来模拟昼夜（已用 MeshPhongMaterial + PointLight 实现）
+
+  // ===== 状态变量 =====
+  let isPlaying = true;
+  let orbitAngle = 0;       // 公转角度（弧度）
+  let earthRotation = 0;   // 自转角度
+  let rotationCount = 0;   // 自转圈数
+  let lastRotation = 0;
+  let orbitSpeed = 1.0;
+  let rotateSpeed = 1.0;
+  let viewMode = 'free';
+  let showOrbit = true;
+  let showAxis = true;
+  let showRays = true;
+
+  // ===== 四季判断 =====
+  // 春分: orbitAngle = 0       (3月)
+  // 夏至: orbitAngle = π/2     (6月)
+  // 秋分: orbitAngle = π       (9月)
+  // 冬至: orbitAngle = 3π/2    (12月)
+  function getSeasonInfo(angle) {
+    const deg = ((angle * 180 / Math.PI) % 360 + 360) % 360;
+    let name, color;
+    if (deg < 45 || deg >= 315) { name = '春分（春季）'; color = '#90ee90'; }
+    else if (deg < 135) { name = '夏至（夏季）'; color = '#ff6347'; }
+    else if (deg < 225) { name = '秋分（秋季）'; color = '#ffa500'; }
+    else { name = '冬至（冬季）'; color = '#b0c4de'; }
+    return { name, color, deg: Math.round(deg) };
+  }
+
+  // ===== 更新直射点位置 =====
+  // 直射点纬度 = -23.5 * cos(orbitAngle)... 实际上：
+  // 春分(angle=0): 直射赤道 (0)
+  // 夏至(angle=π/2): 直射北回归线 (+23.5)
+  // 秋分(angle=π): 直射赤道 (0)
+  // 冬至(angle=3π/2): 直射南回归线 (-23.5)
+  // => 纬度 = 23.5 * sin(orbitAngle)
+  function updateDirectPoint() {
+    const lat = THREE.MathUtils.degToRad(23.5 * Math.sin(orbitAngle));
+    // 直射点在地球朝向太阳的一侧
+    // 地球在世界坐标的位置方向 = 朝向太阳的反方向
+    const earthWorldPos = new THREE.Vector3();
+    earthAxisGroup.getWorldPosition(earthWorldPos);
+    const toSun = sun.position.clone().sub(earthWorldPos).normalize();
+    // 在 earthAxisGroup 局部坐标中，太阳方向需要转换
+    // 简化：直接在 earth 局部设置直射点位置
+    // 朝太阳的经度方向 + 纬度
+    const r = earthRadius * 1.02;
+    // 经度方向：earth 自转后，朝太阳的一面会变。但直射点纬度固定由 season 决定
+    // 这里用一个始终朝太阳的小球（在 earthAxisGroup 中）
+    const localToSun = toSun.clone();
+    earthAxisGroup.worldToLocal(new THREE.Vector3()); // 占位
+    // 转换世界方向到 earthAxisGroup 局部
+    const inv = new THREE.Matrix4().copy(earthAxisGroup.matrixWorld).invert();
+    const localSunDir = toSun.clone().transformDirection(inv);
+    // 在球面上：lat 是纬度，经度由 localSunDir 决定
+    const cosLat = Math.cos(lat);
+    const x = localSunDir.x;
+    const z = localSunDir.z;
+    const horizLen = Math.sqrt(x * x + z * z);
+    let lon = 0;
+    if (horizLen > 0.0001) {
+      lon = Math.atan2(x, z);
+    }
+    directPoint.position.set(
+      r * cosLat * Math.sin(lon),
+      r * Math.sin(lat),
+      r * cosLat * Math.cos(lon)
+    );
+  }
+
+  // ===== 控件事件 =====
+  document.getElementById('play-pause').addEventListener('click', function () {
+    isPlaying = !isPlaying;
+    this.textContent = isPlaying ? '⏸ 暂停' : '▶ 播放';
+    this.classList.toggle('active', !isPlaying);
+  });
+  document.getElementById('orbit-speed').addEventListener('input', function (e) {
+    orbitSpeed = parseFloat(e.target.value);
+    document.getElementById('orbit-speed-val').textContent = orbitSpeed.toFixed(1) + '×';
+  });
+  document.getElementById('rotate-speed').addEventListener('input', function (e) {
+    rotateSpeed = parseFloat(e.target.value);
+    document.getElementById('rotate-speed-val').textContent = rotateSpeed.toFixed(1) + '×';
+  });
+  document.getElementById('view-mode').addEventListener('change', function (e) {
+    viewMode = e.target.value;
+  });
+  document.getElementById('show-orbit').addEventListener('change', function (e) {
+    showOrbit = e.target.checked;
+    orbitLine.visible = showOrbit;
+    ecliptic.visible = showOrbit;
+  });
+  document.getElementById('show-axis').addEventListener('change', function (e) {
+    showAxis = e.target.checked;
+    axisLine.visible = showAxis;
+    arrowHelper.visible = showAxis;
+  });
+  document.getElementById('show-rays').addEventListener('change', function (e) {
+    showRays = e.target.checked;
+    rayGroup.visible = showRays;
+  });
+
+  // ===== 视角切换 =====
+  function updateCamera() {
+    if (viewMode === 'free') {
+      controls.enabled = true;
+      return;
+    }
+    controls.enabled = false;
+    if (viewMode === 'top') {
+      camera.position.set(0, 80, 0.01);
+      camera.lookAt(0, 0, 0);
+    } else if (viewMode === 'side') {
+      camera.position.set(0, 5, 70);
+      camera.lookAt(0, 0, 0);
+    } else if (viewMode === 'earth') {
+      const pos = new THREE.Vector3();
+      earthAxisGroup.getWorldPosition(pos);
+      camera.position.set(pos.x, pos.y + 2, pos.z + 12);
+      camera.lookAt(pos);
+    }
+  }
+
+  // ===== 窗口尺寸 =====
+  window.addEventListener('resize', function () {
+    camera.aspect = W() / H();
+    camera.updateProjectionMatrix();
+    renderer.setSize(W(), H());
+  });
+
+  // ===== 动画循环 =====
+  const clock = new THREE.Clock();
+  function animate() {
+    requestAnimationFrame(animate);
+    const dt = clock.getDelta();
+
+    if (isPlaying) {
+      // 公转：默认 30 秒一圈
+      orbitAngle += dt * (Math.PI * 2 / 30) * orbitSpeed;
+      // 自转：默认比公转快很多（教学上看清楚）
+      earthRotation += dt * (Math.PI * 2 / 3) * rotateSpeed;
+
+      if (Math.floor(earthRotation / (Math.PI * 2)) > Math.floor(lastRotation / (Math.PI * 2))) {
+        rotationCount++;
+      }
+      lastRotation = earthRotation;
+    }
+
+    // 地球自转
+    earth.rotation.y = earthRotation;
+    // 太阳自转（视觉效果）
+    sun.rotation.y += dt * 0.05;
+
+    // 地球公转位置（在 orbitGroup 中绕原点）
+    earthAxisGroup.position.set(
+      Math.cos(orbitAngle) * orbitRadius,
+      0,
+      Math.sin(orbitAngle) * orbitRadius
+    );
+
+    // 更新直射点
+    updateDirectPoint();
+
+    // 更新阳光射线
+    if (showRays) updateRays();
+
+    // 更新 UI
+    const info = getSeasonInfo(orbitAngle);
+    const seasonEl = document.getElementById('season-name');
+    seasonEl.textContent = info.name;
+    seasonEl.style.color = info.color;
+    document.getElementById('orbit-angle').textContent = info.deg + '°';
+    document.getElementById('rotation-count').textContent = rotationCount;
+
+    // 视角
+    updateCamera();
+    if (viewMode === 'free') controls.update();
+
+    renderer.render(scene, camera);
+  }
+  animate();
+})();
+</script>
+</body>
+</html>
